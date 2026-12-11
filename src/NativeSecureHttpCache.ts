@@ -7,4 +7,4 @@ export interface Spec extends TurboModule {
   getCredential(alias: string): Promise<string | null>;
 }
 
-export default TurboModuleRegistry.getEnforcing<Spec>('SecureHttpCache');
+export default TurboModuleRegistry.get<Spec>('SecureHttpCache');
