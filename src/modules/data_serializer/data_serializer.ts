@@ -7,13 +7,39 @@ export interface DataSerializer {
 }
 
 export class DataSerializerImpl implements DataSerializer {
-  constructor() {}
+  async toCacheable(httpResponse: HttpResponse): Promise<CacheableData> {
+    if (!httpResponse) {
+      throw new Error('httpResponse cannot be null or undefined');
+    }
 
-  toCacheable(_httpResponse: HttpResponse): Promise<CacheableData> {
-    throw new Error('Not implemented');
+    try {
+      const jsonText = JSON.stringify(httpResponse.body ?? null);
+      const rawBytes = Array.from(new TextEncoder().encode(jsonText));
+
+      return new CacheableData({
+        rawBytes,
+        contentType: 'application/json',
+      });
+    } catch (e: any) {
+      throw new Error(`Erro na serialização: ${e?.message ?? e}`);
+    }
   }
 
-  fromCacheable(_data: CacheableData): Promise<any> {
-    throw new Error('Not implemented');
+  async fromCacheable(data: CacheableData): Promise<any> {
+    if (!data || !data.rawBytes || (Array.isArray(data.rawBytes) && data.rawBytes.length === 0) || (data.rawBytes instanceof Uint8Array && data.rawBytes.length === 0)) {
+      throw new Error('Data or rawBytes cannot be empty');
+    }
+
+    try {
+      const bytes =
+        data.rawBytes instanceof Uint8Array
+          ? data.rawBytes
+          : new Uint8Array(data.rawBytes);
+
+      const jsonText = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+      return JSON.parse(jsonText);
+    } catch (e: any) {
+      throw new Error(`Erro na desserialização: ${e?.message ?? e}`);
+    }
   }
 }
