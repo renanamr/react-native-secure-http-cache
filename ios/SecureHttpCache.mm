@@ -123,6 +123,30 @@
   }
 }
 
+- (void)isDeviceCompromised:(RCTPromiseResolveBlock)resolve
+                     reject:(RCTPromiseRejectBlock)reject
+{
+  NSArray *jailbreakPaths = @[
+    @"/Applications/Cydia.app",
+    @"/Library/MobileSubstrate/MobileSubstrate.dylib",
+    @"/bin/bash",
+    @"/usr/sbin/sshd",
+    @"/etc/apt",
+    @"/private/var/lib/apt",
+    @"/Applications/Sileo.app"
+  ];
+
+  NSFileManager *fileManager = [NSFileManager defaultManager];
+  for (NSString *path in jailbreakPaths) {
+    if ([fileManager fileExistsAtPath:path]) {
+      resolve(@YES);
+      return;
+    }
+  }
+
+  resolve(@NO);
+}
+
 - (std::shared_ptr<facebook::react::TurboModule>)getTurboModule:
     (const facebook::react::ObjCTurboModule::InitParams &)params
 {

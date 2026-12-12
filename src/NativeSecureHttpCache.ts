@@ -5,6 +5,7 @@ export interface Spec extends TurboModule {
   getKey(alias: string): Promise<{ alias: string } | null>;
   saveCredential(alias: string, value: string): Promise<boolean>;
   getCredential(alias: string): Promise<string | null>;
+  isDeviceCompromised(): Promise<boolean>;
 }
 
 export default TurboModuleRegistry.get<Spec>('SecureHttpCache');

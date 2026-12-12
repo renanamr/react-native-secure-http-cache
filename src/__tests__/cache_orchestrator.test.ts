@@ -18,7 +18,7 @@ import { CachePolicy } from '../modules/cache_policy_engine/models/cache_policy'
 import { SweepReport } from '../modules/cache_facade/models/sweep_report';
 import { FakeKeyManager } from './key_manager.test';
 
-class StubHttpClient implements HttpClient {
+export class StubHttpClient implements HttpClient {
   callCount = 0;
   mockResponse?: HttpResponse;
   mockError?: Error;

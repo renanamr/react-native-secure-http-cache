@@ -1,11 +1,13 @@
 package com.securehttpcache
 
 import android.content.Context
+import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import com.facebook.react.bridge.Arguments
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
+import java.io.File
 import java.security.KeyStore
 import javax.crypto.KeyGenerator
 
@@ -96,6 +98,40 @@ class SecureHttpCacheModule(private val reactContext: ReactApplicationContext) :
     } catch (e: Exception) {
       promise.reject("SecureStorageError", e.message, e)
     }
+  }
+
+  override fun isDeviceCompromised(promise: Promise) {
+    try {
+      val isRooted = checkRootPaths() || checkBuildTags()
+      promise.resolve(isRooted)
+    } catch (e: Exception) {
+      promise.resolve(false)
+    }
+  }
+
+  private fun checkRootPaths(): Boolean {
+    val paths = arrayOf(
+      "/system/app/Superuser.apk",
+      "/sbin/su",
+      "/system/bin/su",
+      "/system/xbin/su",
+      "/data/local/xbin/su",
+      "/data/local/bin/su",
+      "/system/sd/xbin/su",
+      "/system/bin/failsafe/su",
+      "/data/local/su"
+    )
+    for (path in paths) {
+      if (File(path).exists()) {
+        return true
+      }
+    }
+    return false
+  }
+
+  private fun checkBuildTags(): Boolean {
+    val buildTags = Build.TAGS
+    return buildTags != null && buildTags.contains("test-keys")
   }
 
   companion object {

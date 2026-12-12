@@ -26,14 +26,29 @@ An enterprise-grade, architecture-driven, encrypted HTTP caching library for Rea
 
 ## Platform Setup & Permissions
 
-### Android Setup
+### Android Configuration
 
-Add the following permissions and `<queries>` declarations to your `android/app/src/main/AndroidManifest.xml`:
+#### 1. Minimum SDK Version
+Ensure your `android/build.gradle` or `android/app/build.gradle` specifies a minimum SDK version of **21** (API 21) or higher:
+
+```groovy
+buildscript {
+    ext {
+        minSdkVersion = 21
+        compileSdkVersion = 34
+        targetSdkVersion = 34
+    }
+}
+```
+
+#### 2. Android Manifest Permissions & Queries
+Add the required permissions and `<queries>` declarations to your `android/app/src/main/AndroidManifest.xml`:
 
 ```xml
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Required for network requests -->
+    <!-- Required for making HTTP/HTTPS network requests -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Recommended to check network connectivity state -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
 
     <!-- Required on Android 11+ (API 30+) for root management package detection -->
@@ -50,42 +65,48 @@ Add the following permissions and `<queries>` declarations to your `android/app/
 </manifest>
 ```
 
-#### Android Storage & Security Notes:
-- **Internet (`android.permission.INTERNET`)**: Required for HTTP API calls.
-- **Network State (`android.permission.ACCESS_NETWORK_STATE`)**: Recommended to check connectivity.
-- **Root Detection**: Inspects `su` binaries, environment `PATH`, build tags (`test-keys`), build types (`userdebug`/`eng`), and root packages.
-- **SQLite Database**: Saved securely in the app's sandboxed directory (`/data/data/<package>/databases/`). No extra permissions required.
-- **Android Keystore**: Uses native Android Keystore API for hardware-backed encryption key management.
+#### Android Security & Storage Details:
+- **Android Keystore**: Uses native Android Keystore API (`AndroidKeyStore`) to generate and store 256-bit AES master keys safely in hardware-backed secure execution environments (TEE / StrongBox).
+- **Root Detection (`AndroidRootDetector`)**: Inspects `su` binaries in system `PATH` directories (`/system/bin/su`, `/sbin/su`, `/data/local/xbin/su`), build tags (`test-keys`), mount options, and root management packages (Magisk/SuperSU).
+- **SQLite Database**: Stored in the app's sandboxed private storage (`/data/data/<package_name>/databases/`). No external storage permissions are required.
 
 ---
 
-### iOS Setup
+### iOS Configuration
 
-Add URL schemes to `ios/YourAppName/Info.plist` for jailbreak detection query support:
+#### 1. Deployment Target
+Ensure your iOS deployment target is set to **iOS 13.0** or higher in `ios/Podfile`:
 
-```xml
-<key>LSApplicationQueriesSchemes</key>
-<array>
-    <string>cydia</string>
-    <string>sileo</string>
-    <string>zbra</string>
-</array>
+```ruby
+platform :ios, '13.0'
 ```
 
-If making HTTP (non-HTTPS) requests in local development, configure App Transport Security in `ios/YourAppName/Info.plist`:
+#### 2. Info.plist Configuration
+Add the required URL schemes and security settings to your `ios/YourAppName/Info.plist`:
 
 ```xml
-<key>NSAppTransportSecurity</key>
 <dict>
-    <key>NSAllowsArbitraryLoads</key>
-    <true/>
+    <!-- Required for jailbreak detection query support -->
+    <key>LSApplicationQueriesSchemes</key>
+    <array>
+        <string>cydia</string>
+        <string>sileo</string>
+        <string>zbra</string>
+    </array>
+
+    <!-- Optional: App Transport Security configuration for local HTTP development -->
+    <key>NSAppTransportSecurity</key>
+    <dict>
+        <key>NSAllowsArbitraryLoads</key>
+        <true/>
+    </dict>
 </dict>
 ```
 
-#### iOS Storage & Security Notes:
-- **Keychain Services**: Uses iOS Keychain Services with `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly` for encrypted key storage.
-- **SQLite Database**: Saved in the app's private sandboxed `Library/Databases/` folder.
-- **Jailbreak Detection**: Inspects restricted system paths (`/Applications/Cydia.app`, `/Library/MobileSubstrate`), sandbox write access outside container, environment `PATH`, and custom URL schemes.
+#### iOS Security & Storage Details:
+- **Keychain Services**: Uses iOS Keychain Services with `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly` protection level. Master keys and credentials remain hardware-encrypted and accessible only on the current device after the first device unlock.
+- **Jailbreak Detection (`IosJailbreakDetector`)**: Inspects restricted system paths (`/Applications/Cydia.app`, `/Library/MobileSubstrate/MobileSubstrate.dylib`, `/bin/bash`, `/usr/sbin/sshd`, `/etc/apt`, `/Applications/Sileo.app`), write permissions outside the app sandbox, environment variables, and custom URL schemes.
+- **SQLite Database**: Persisted securely in the app container's private `Library/Databases/` directory.
 
 ---
 
