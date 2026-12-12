@@ -222,20 +222,7 @@ export class CryptographyEngineImpl implements CryptographyEngine {
       throw new Error('KeyNotFoundError');
     }
 
-    let secretKey: CryptoKey;
-    try {
-      const keyBytes = base64ToBytes(storedKeyBase64);
-      const subtle = getSubtleCrypto();
-      secretKey = await subtle.importKey(
-        'raw',
-        keyBytes,
-        { name: 'AES-GCM' },
-        false,
-        ['encrypt', 'decrypt']
-      );
-    } catch {
-      throw new Error('AuthenticationFailedError');
-    }
+    const secretKey = await this.getOrCreateSecretKey(keyAlias);
 
     const aad = this.buildAad({
       createdAt: params.createdAt,
@@ -275,7 +262,9 @@ export class CryptographyEngineImpl implements CryptographyEngine {
       );
 
       return Array.from(new Uint8Array(decryptedBuffer));
-    } catch {
+    } catch (e: any) {
+      const msg = String(e?.message ?? e);
+      if (msg.includes('SecureStorageError')) throw e;
       throw new Error('AuthenticationFailedError');
     }
   }

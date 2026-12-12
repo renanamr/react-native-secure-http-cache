@@ -431,7 +431,7 @@ describe('TU-CRI: CryptographyEngine Tests', () => {
     await fakeKeyManager.generateKey('other_existing_alias');
     await fakeKeyManager.saveCredential({
       alias: 'other_existing_alias',
-      value: 'b3RoZXJfa2V5X2Jhc2U2NF92YWx1ZQ==',
+      value: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=',
     });
     const badPayload = new EncryptedPayload({
       cipherText: payload.cipherText,
